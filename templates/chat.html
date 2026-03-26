@@ -1,0 +1,380 @@
+{% extends 'base.html' %}
+
+{% block title %}Chat - Django Chatbot{% endblock %}
+
+{% block content %}
+<div class="flex flex-col md:flex-row max-w-7xl mx-auto w-full p-4 h-[calc(100vh-80px)] md:h-[calc(100vh-140px)] gap-4 transition-colors duration-300">
+    
+    <!-- Sidebar (Sessions) - Hidden per user request -->
+    <div class="hidden w-full md:w-64 bg-white dark:bg-gray-800 shadow-xl rounded-2xl flex flex-col border border-gray-200 dark:border-gray-700 overflow-hidden shrink-0 h-48 md:h-auto transition-colors duration-300">
+        <div class="p-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center gap-2">
+            <h3 class="font-bold text-gray-700 dark:text-gray-200">Your Chats</h3>
+            <button id="new-chat-btn" title="Create New Chat" class="p-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                </svg>
+            </button>
+        </div>
+        <div id="session-list" class="flex-grow overflow-y-auto p-2 space-y-1">
+            <!-- Session buttons load here -->
+            <div class="p-3 text-sm text-gray-500 text-center">Loading chats...</div>
+        </div>
+    </div>
+
+    <!-- Chat Area -->
+    <div class="flex-grow bg-white dark:bg-gray-800 shadow-xl rounded-2xl overflow-hidden flex flex-col border border-gray-200 dark:border-gray-700 transition-colors duration-300 relative">
+        <!-- Chat Header -->
+        <div class="bg-gradient-to-r from-emerald-50 to-white dark:from-gray-800 dark:to-gray-800 border-b border-emerald-100 dark:border-gray-700 p-4 flex items-center justify-between transition-colors duration-300">
+            <div class="flex items-center">
+                <div class="relative">
+                    <div class="w-12 h-12 rounded-full bg-emerald-600 flex items-center justify-center text-white font-bold mr-4 shadow-md text-xl">
+                        B
+                    </div>
+                    <div class="absolute bottom-0 right-4 w-3.5 h-3.5 bg-green-500 border-2 border-white dark:border-gray-800 rounded-full"></div>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold text-gray-800 dark:text-gray-100">Ask Me</h2>
+                    <p class="text-sm text-emerald-600 dark:text-emerald-400 flex items-center mt-0.5">
+                        Online
+                    </p>
+                </div>
+            </div>
+            <!-- New Chat Button -->
+            <button id="header-new-chat-btn" title="Start New Chat" class="flex items-center justify-center w-10 h-10 rounded-full hover:bg-emerald-50 dark:hover:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 transition-colors duration-200">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Chat Messages Container -->
+        <div id="chat-messages" class="flex-grow p-4 overflow-y-auto space-y-4 bg-gray-50/50 dark:bg-gray-900/50 relative">
+            <div class="flex justify-start opacity-0 translate-y-4 animate-[slideUp_0.5s_ease-out_forwards]">
+                <div class="max-w-[75%] rounded-2xl rounded-tl-sm px-5 py-3.5 text-[0.95rem] shadow-sm bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-gray-800 dark:text-gray-200 leading-relaxed">
+                    Hello! How can I help you today?
+                </div>
+            </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="p-4 bg-white dark:bg-gray-800 border-t border-gray-100 dark:border-gray-700 transition-colors duration-300">
+            <form id="chat-form" class="flex items-center bg-gray-50 dark:bg-gray-900 rounded-full border border-gray-200 dark:border-gray-600 p-1.5 shadow-sm focus-within:ring-2 focus-within:ring-emerald-500 focus-within:border-transparent transition-all duration-300">
+                {% csrf_token %}
+                <input type="text" id="user-input" autocomplete="off" placeholder="Type your message here..." required
+                    class="flex-grow bg-transparent border-none py-2.5 px-5 text-gray-700 dark:text-gray-200 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-0 text-base">
+                <button type="submit" id="send-button"
+                    class="bg-emerald-600 text-white rounded-full p-2.5 hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 transition-all duration-200 shadow hover:shadow-lg transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 disabled:cursor-not-allowed mx-1">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                    </svg>
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_head %}
+<!-- Markdown Parsing and Sanitization -->
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.3/purify.min.js"></script>
+<!-- (Include exact same styles, but replace #6366f1 with emerald colors) -->
+<style>
+    /* Markdown Styles for bot responses */
+    .markdown-body p { margin-bottom: 0.75em; }
+    .markdown-body p:last-child { margin-bottom: 0; }
+    .markdown-body ul { list-style-type: disc; margin-left: 1.5rem; margin-bottom: 0.75em; }
+    .markdown-body ol { list-style-type: decimal; margin-left: 1.5rem; margin-bottom: 0.75em; }
+    .markdown-body li { margin-bottom: 0.25em; }
+    .markdown-body pre { background-color: #f1f5f9; padding: 1rem; border-radius: 0.5rem; overflow-x: auto; margin-bottom: 0.75em; border: 1px solid #e2e8f0; font-family: monospace; font-size: 0.875rem;}
+    html.dark .markdown-body pre { background-color: #1e293b; border-color: #334155; }
+    .markdown-body code { background-color: #f1f5f9; padding: 0.125rem 0.375rem; border-radius: 0.25rem; font-family: monospace; font-size: 0.875rem;}
+    html.dark .markdown-body code { background-color: #334155; }
+    .markdown-body pre code { background-color: transparent; padding: 0; border-radius: 0; }
+    .markdown-body strong { font-weight: 600; color: #111827; }
+    html.dark .markdown-body strong { color: #f9fafb; }
+    @keyframes slideUp {
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    .chat-bubble-enter {
+        animation: slideUp 0.3s ease-out forwards;
+    }
+    .typing-indicator span {
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        background-color: #059669; /* emerald-600 */
+        border-radius: 50%;
+        animation: bounce 1.4s infinite ease-in-out both;
+        margin: 0 2px;
+    }
+    .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+    .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+    @keyframes bounce {
+        0%, 80%, 100% { transform: scale(0); opacity: 0.3; }
+        40% { transform: scale(1); opacity: 1; }
+    }
+    /* Custom Scrollbar for chat container */
+    #chat-messages::-webkit-scrollbar, #session-list::-webkit-scrollbar {
+        width: 6px;
+    }
+    #chat-messages::-webkit-scrollbar-track, #session-list::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    #chat-messages::-webkit-scrollbar-thumb, #session-list::-webkit-scrollbar-thumb {
+        background-color: #cbd5e1;
+        border-radius: 10px;
+    }
+    #chat-messages::-webkit-scrollbar-thumb:hover, #session-list::-webkit-scrollbar-thumb:hover {
+        background-color: #94a3b8;
+    }
+    
+    html.dark #chat-messages::-webkit-scrollbar-thumb, html.dark #session-list::-webkit-scrollbar-thumb {
+        background-color: #475569;
+    }
+    html.dark #chat-messages::-webkit-scrollbar-thumb:hover, html.dark #session-list::-webkit-scrollbar-thumb:hover {
+        background-color: #64748b;
+    }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const chatForm = document.getElementById('chat-form');
+        const userInput = document.getElementById('user-input');
+        const chatMessages = document.getElementById('chat-messages');
+        const sendButton = document.getElementById('send-button');
+        const sessionList = document.getElementById('session-list');
+        const newChatBtn = document.getElementById('new-chat-btn');
+        const headerNewChatBtn = document.getElementById('header-new-chat-btn');
+        
+        // Active Session Logic
+        let activeSessionId = localStorage.getItem('activeChatSession') || 'Chat-' + Math.random().toString(36).substring(2, 9).toUpperCase();
+        localStorage.setItem('activeChatSession', activeSessionId);
+
+        // Fetch existing messages and sessions on load
+        fetchSessions();
+        fetchMessages();
+
+        // -------------------------
+        // Sessions Setup
+        // -------------------------
+        newChatBtn.addEventListener('click', () => {
+            activeSessionId = 'Chat-' + Math.random().toString(36).substring(2, 9).toUpperCase();
+            localStorage.setItem('activeChatSession', activeSessionId);
+            chatMessages.innerHTML = `
+                <div class="flex justify-start opacity-0 translate-y-4 animate-[slideUp_0.5s_ease-out_forwards]">
+                    <div class="max-w-[75%] rounded-2xl rounded-tl-sm px-5 py-3.5 text-[0.95rem] shadow-sm bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-gray-800 dark:text-gray-200 leading-relaxed">
+                        Hello! Let's start a new conversation.
+                    </div>
+                </div>
+            `;
+            fetchSessions();
+        });
+
+        async function fetchSessions() {
+            try {
+                const response = await fetch('/api/chat/?action=get_sessions');
+                if (response.ok) {
+                    const sessions = await response.json();
+                    sessionList.innerHTML = '';
+                    
+                    const sessionIds = sessions.map(s => typeof s === 'string' ? s : s.session_id);
+                    
+                    if (!sessionIds.includes(activeSessionId) && chatMessages.children.length > 1) {
+                         // Active but unsaved session exists
+                         sessions.unshift({ session_id: activeSessionId, title: 'New Chat...' });
+                    } else if (sessions.length === 0) {
+                        sessionList.innerHTML = '<div class="p-3 text-sm text-gray-500 text-center">No past chats.</div>';
+                        return;
+                    }
+
+                    sessions.forEach(sessionObj => {
+                        const sid = typeof sessionObj === 'string' ? sessionObj : sessionObj.session_id;
+                        const title = typeof sessionObj === 'string' ? sessionObj : sessionObj.title;
+                        
+                        const btn = document.createElement('button');
+                        const isActive = sid === activeSessionId;
+                        btn.className = `w-full text-left px-4 py-3 rounded-xl text-sm font-medium transition-colors mb-2 truncate shadow-sm 
+                            ${isActive 
+                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-100 border border-emerald-200 dark:border-emerald-800' 
+                                : 'bg-gray-50 text-gray-600 dark:bg-gray-800 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 border border-transparent'}`;
+                        btn.innerText = title;
+                        btn.onclick = () => {
+                            activeSessionId = sid;
+                            localStorage.setItem('activeChatSession', activeSessionId);
+                            fetchSessions(); // re-render sidebar selection
+                            fetchMessages();
+                        };
+                        sessionList.appendChild(btn);
+                    });
+                }
+            } catch (error) {
+                console.error("Error fetching sessions:", error);
+            }
+        }
+
+        // -------------------------
+        // Messaging Setup
+        // -------------------------
+        function scrollToBottom() {
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function formatTime(dateStr = null) {
+            const date = dateStr ? new Date(dateStr) : new Date();
+            let hours = date.getHours();
+            let minutes = date.getMinutes();
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            hours = hours % 12;
+            hours = hours ? hours : 12;
+            minutes = minutes < 10 ? '0' + minutes : minutes;
+            return hours + ':' + minutes + ' ' + ampm;
+        }
+
+        function createMessageElement(text, isUser, timestampStr = null) {
+            const wrapper = document.createElement('div');
+            wrapper.className = `flex ${isUser ? 'justify-end' : 'justify-start'} mb-5 opacity-0 translate-y-4 chat-bubble-enter w-full`;
+            
+            const timeStr = formatTime(timestampStr);
+            
+            // Format markdown for bot, clean text for user
+            let formattedContent = text;
+            if (!isUser) {
+                try {
+                    formattedContent = DOMPurify.sanitize(marked.parse(text));
+                } catch(e) {
+                    console.error("Markdown parsing error", e);
+                }
+            } else {
+                // simple escape for user input
+                formattedContent = text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            }
+            
+            wrapper.innerHTML = `
+                <div class="flex flex-col ${isUser ? 'items-end' : 'items-start'} max-w-[80%] md:max-w-[75%]">
+                    <div class="rounded-2xl px-5 py-3.5 text-[0.95rem] shadow-sm leading-relaxed ${
+                        isUser 
+                        ? 'bg-emerald-600 text-white rounded-tr-sm self-end border border-emerald-700' 
+                        : 'bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 border border-gray-100 dark:border-gray-700 rounded-tl-sm self-start markdown-body'
+                    }">
+                        ${formattedContent}
+                    </div>
+                    <span class="text-xs text-gray-400 dark:text-gray-500 mt-1 px-1 font-medium">${timeStr}</span>
+                </div>
+            `;
+            return wrapper;
+        }
+
+        function createTypingIndicator() {
+            const wrapper = document.createElement('div');
+            wrapper.className = `flex justify-start mb-5 opacity-0 translate-y-4 chat-bubble-enter w-full`;
+            wrapper.id = 'typing-indicator-wrapper';
+            
+            wrapper.innerHTML = `
+                <div class="max-w-[75%] rounded-2xl rounded-tl-sm px-5 py-4 text-sm shadow-sm bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
+                    <div class="typing-indicator flex items-center h-4">
+                        <span></span><span></span><span></span>
+                    </div>
+                </div>
+            `;
+            return wrapper;
+        }
+
+        async function fetchMessages() {
+            try {
+                const response = await fetch(`/api/chat/?session_id=${activeSessionId}`);
+                if (response.ok) {
+                    const messages = await response.json();
+                    chatMessages.innerHTML = '';
+                    if(messages.length > 0) {
+                        messages.forEach(msg => {
+                            chatMessages.appendChild(createMessageElement(msg.user_message, true, msg.timestamp));
+                            chatMessages.appendChild(createMessageElement(msg.bot_response, false, msg.timestamp));
+                        });
+                    } else {
+                        chatMessages.innerHTML = `
+                            <div class="flex justify-start opacity-0 translate-y-4 animate-[slideUp_0.5s_ease-out_forwards]">
+                                <div class="max-w-[75%] rounded-2xl rounded-tl-sm px-5 py-3.5 text-[0.95rem] shadow-sm bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-gray-800 dark:text-gray-200 leading-relaxed">
+                                    Hello! How can I help you today?
+                                </div>
+                            </div>
+                        `;
+                    }
+                    scrollToBottom();
+                }
+            } catch (error) {
+                console.error("Error fetching messages:", error);
+            }
+        }
+
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const message = userInput.value.trim();
+            if (!message) return;
+
+            chatMessages.appendChild(createMessageElement(message, true));
+            userInput.value = '';
+            
+            userInput.disabled = true;
+            sendButton.disabled = true;
+            sendButton.innerHTML = '<svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>';
+            scrollToBottom();
+
+            const typingIndicator = createTypingIndicator();
+            chatMessages.appendChild(typingIndicator);
+            scrollToBottom();
+
+            try {
+                const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+                const response = await fetch('/api/chat/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken
+                    },
+                    body: JSON.stringify({ user_message: message, session_id: activeSessionId })
+                });
+
+                const indicator = document.getElementById('typing-indicator-wrapper');
+                if (indicator) indicator.remove();
+
+                if (response.ok) {
+                    const data = await response.json();
+                    chatMessages.appendChild(createMessageElement(data.bot_response, false, data.timestamp));
+                    fetchSessions(); // update session list dynamically if it's the first message
+                } else {
+                    chatMessages.appendChild(createMessageElement('Error: Could not reach the server.', false));
+                }
+            } catch (error) {
+                const indicator = document.getElementById('typing-indicator-wrapper');
+                if (indicator) indicator.remove();
+                chatMessages.appendChild(createMessageElement('Network error. Please try again.', false));
+            } finally {
+                userInput.disabled = false;
+                sendButton.disabled = false;
+                sendButton.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>';
+                userInput.focus();
+                scrollToBottom();
+            }
+        });
+
+        headerNewChatBtn.addEventListener('click', () => {
+            activeSessionId = 'Chat-' + Math.random().toString(36).substring(2, 9).toUpperCase();
+            localStorage.setItem('activeChatSession', activeSessionId);
+            chatMessages.innerHTML = `
+                <div class="flex justify-start opacity-0 translate-y-4 animate-[slideUp_0.5s_ease-out_forwards]">
+                    <div class="max-w-[75%] rounded-2xl rounded-tl-sm px-5 py-3.5 text-[0.95rem] shadow-sm bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-gray-800 dark:text-gray-200 leading-relaxed">
+                        Hello! Let's start a new conversation.
+                    </div>
+                </div>
+            `;
+            fetchSessions();
+        });
+    });
+</script>
+{% endblock %}

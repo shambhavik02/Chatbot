@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+
+{% block title %}Home - Django Chatbot{% endblock %}
+
+{% block content %}
+<div class="flex flex-col items-center justify-center flex-grow py-12 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-md w-full text-center space-y-8">
+        <div>
+            <h1 class="text-4xl font-extrabold text-emerald-600 dark:text-emerald-400 mb-4 tracking-tight">Welcome to AI Chatbot</h1>
+        </div>
+        <div class="flex justify-center">
+            <a href="{% url 'chat' %}" class="inline-flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-full text-white bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 md:py-4 md:text-lg md:px-10 shadow-lg transform transition duration-200 ease-in-out hover:-translate-y-1">
+                Start Chatting
+                <svg class="ml-2 -mr-1 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
